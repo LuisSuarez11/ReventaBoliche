@@ -12,13 +12,11 @@ Cada compra cambia de dueño la entrada, **regenera su código** y registra una 
 
 | Integrante | Usuario de GitHub |
 |---|---|
-| Andre Dellien Linale | `<usuario-github-andre>` |
+| Andre Dellien Linale | — |
 | Luis Andrés Suárez Andrade | `LuisSuarez11` |
-| Aldo Flores Maquera | `<usuario-github-aldo>` |
+| Aldo Flores Maquera | `aldogflores` |
 
 **Repositorio Git:** <https://github.com/LuisSuarez11/ReventaBoliche>
-
-> Completar los usuarios y el enlace antes de entregar.
 
 ## Requisitos
 
