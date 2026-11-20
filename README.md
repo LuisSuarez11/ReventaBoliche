@@ -13,10 +13,10 @@ Cada compra cambia de dueño la entrada, **regenera su código** y registra una 
 | Integrante | Usuario de GitHub |
 |---|---|
 | Andre Dellien Linale | `<usuario-github-andre>` |
-| Luis Andrés Suárez Andrade | `<usuario-github-luis>` |
+| Luis Andrés Suárez Andrade | `LuisSuarez11` |
 | Aldo Flores Maquera | `<usuario-github-aldo>` |
 
-**Repositorio Git:** `<https://github.com/usuario/repositorio>`
+**Repositorio Git:** <https://github.com/LuisSuarez11/ReventaBoliche>
 
 > Completar los usuarios y el enlace antes de entregar.
 
@@ -31,8 +31,8 @@ Cada compra cambia de dueño la entrada, **regenera su código** y registra una 
 1. **Clonar y entrar a la carpeta del proyecto**
 
    ```powershell
-   git clone <enlace-del-repositorio>
-   cd ReventaEntradas/ReventaBoliche.Api
+   git clone https://github.com/LuisSuarez11/ReventaBoliche.git
+   cd ReventaBoliche/ReventaBoliche.Api
    ```
 
 2. **Configurar la cadena de conexión** en `ReventaBoliche.Api/appsettings.json`.
