@@ -23,20 +23,38 @@ Se compone de una **Web API REST** (.NET 10 + SQL Server) con autenticación JWT
 
 ```
 ReventaBoliche.Api/        Web API (.NET 10)
-  Controllers/             controladores HTTP y reglas de acceso por rol
+  Controllers/             controladores delgados: reciben la petición, aplican [Authorize] y traducen el resultado a HTTP
+  Services/                lógica de negocio (una clase por recurso, con su interfaz), hash PBKDF2, emisión de JWT
   DTOs/                    DTO de entrada y de salida (las entidades no se exponen)
   Models/                  entidades del dominio y enums
   Data/                    AppDbContext, configuración EF Core y datos de prueba
   Migrations/              migraciones de EF Core
-  Services/                hash de contraseñas (PBKDF2), emisión de JWT, códigos de entrada
 ReventaBoliche.Web/        Interfaz web (React + Vite)
   src/api/                 cliente HTTP (adjunta el JWT, traduce errores) y endpoints por recurso
   src/auth/                sesión (sessionStorage), contexto de autenticación y rutas protegidas
   src/pages/               pantallas
   src/components/          layout y componentes de formulario
   src/utils/               validaciones, formato y utilidades
-Evidencias_UI_ReventaBoliche.pdf   capturas de la interfaz con ambos roles
+Evidencias_UI_ReventaBoliche.pdf        capturas de la interfaz con ambos roles
+Evidencias_BackEnd_ReventaBoliche.pdf   pruebas en Swagger con JWT (200/201/204, 400, 401, 403, 404)
 ```
+
+### Responsabilidad de cada capa
+
+| Capa | Qué hace | Qué no hace |
+|---|---|---|
+| **Controllers** | Ruta, verbo HTTP, `[Authorize(Roles = ...)]`, validación automática del DTO (`[ApiController]`) y conversión de `Resultado<T>` a 200/201/204/400/401/403/404 (`ApiControllerBase.Responder`). | No consulta la base de datos ni contiene reglas de negocio. |
+| **Services** | Reglas de negocio (precio máximo 120 %, publicar hasta 2 h antes del evento, solo el dueño publica, comprador distinto del vendedor, regeneración del código de entrada, control de concurrencia con `RowVersion`), acceso a datos con EF Core y propiedad de los recursos por usuario. Devuelven `Resultado<T>`, sin depender de HTTP. | No conocen `HttpContext`; el usuario llega como `UsuarioActual`. |
+| **DTOs** | Contrato de la API con Data Annotations (`Required`, `Range`, `EmailAddress`, `MinLength`...). Nunca se expone una entidad. | Sin lógica. |
+| **Models** | Entidades y enums del dominio. | Sin dependencias de HTTP. |
+| **Data** | `AppDbContext`: relaciones, índices, restricciones, conversiones de enums y datos sembrados. | |
+
+## Probar en Swagger con JWT
+
+1. Abrir `http://localhost:5273/swagger`.
+2. Ejecutar `POST /api/auth/login` con una cuenta de prueba y copiar el valor de `token`.
+3. Pulsar **Authorize**, pegar el token y confirmar. Swagger lo envía como `Authorization: Bearer ...`.
+4. Sin token los endpoints protegidos responden 401; con rol Estudiante las acciones de administrador responden 403.
 
 ## Requisitos
 
