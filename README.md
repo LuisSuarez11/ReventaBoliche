@@ -1,10 +1,11 @@
-# ReventaBoliche API
+# ReventaBoliche
 
-Web API REST para la reventa segura de entradas de boliches y eventos entre estudiantes universitarios.
-Permite emitir entradas, publicarlas en reventa (tope del 120 % del precio original), comprarlas y validarlas en puerta.
-Cada compra cambia de dueño la entrada, **regenera su código** y registra una transferencia.
+Plataforma de reventa segura de entradas de boliches y eventos para estudiantes universitarios.
+Se compone de una **Web API REST** (.NET 10 + SQL Server) con autenticación JWT y dos roles, y de una
+**interfaz web** (React + Vite) que la consume.
 
 - **Versión de .NET:** .NET 10 (`net10.0`), ASP.NET Core Web API + Entity Framework Core 10
+- **Interfaz:** React 18 + Vite (Node.js 20 o superior)
 - **Base de datos:** SQL Server (LocalDB o instancia local)
 - **Asignatura:** Programación Web III — Universidad Privada del Valle, Santa Cruz – Bolivia
 
@@ -18,22 +19,42 @@ Cada compra cambia de dueño la entrada, **regenera su código** y registra una 
 
 **Repositorio Git:** <https://github.com/LuisSuarez11/ReventaBoliche>
 
+## Estructura
+
+```
+ReventaBoliche.Api/        Web API (.NET 10)
+  Controllers/             controladores HTTP y reglas de acceso por rol
+  DTOs/                    DTO de entrada y de salida (las entidades no se exponen)
+  Models/                  entidades del dominio y enums
+  Data/                    AppDbContext, configuración EF Core y datos de prueba
+  Migrations/              migraciones de EF Core
+  Services/                hash de contraseñas (PBKDF2), emisión de JWT, códigos de entrada
+ReventaBoliche.Web/        Interfaz web (React + Vite)
+  src/api/                 cliente HTTP (adjunta el JWT, traduce errores) y endpoints por recurso
+  src/auth/                sesión (sessionStorage), contexto de autenticación y rutas protegidas
+  src/pages/               pantallas
+  src/components/          layout y componentes de formulario
+  src/utils/               validaciones, formato y utilidades
+Evidencias_UI_ReventaBoliche.pdf   capturas de la interfaz con ambos roles
+```
+
 ## Requisitos
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
 - SQL Server local (SQL Server Express, Developer o **LocalDB**, que viene con Visual Studio)
+- [Node.js](https://nodejs.org) 20 o superior
 - Herramienta de migraciones: `dotnet tool install --global dotnet-ef`
 
 ## Configuración y ejecución
 
-1. **Clonar y entrar a la carpeta del proyecto**
+1. **Clonar el repositorio**
 
    ```powershell
    git clone https://github.com/LuisSuarez11/ReventaBoliche.git
-   cd ReventaBoliche/ReventaBoliche.Api
+   cd ReventaBoliche
    ```
 
-2. **Configurar la cadena de conexión** en `ReventaBoliche.Api/appsettings.json`.
+2. **Configurar la conexión a SQL Server** en `ReventaBoliche.Api/appsettings.json`.
    El valor por defecto usa LocalDB con autenticación de Windows (sin usuario ni contraseña):
 
    ```json
@@ -42,88 +63,94 @@ Cada compra cambia de dueño la entrada, **regenera su código** y registra una 
    }
    ```
 
-   Para una instancia local de SQL Server cambie el `Server`, por ejemplo `Server=localhost;` o `Server=.\\SQLEXPRESS;`.
-   Si usa autenticación SQL, use un ejemplo como `User Id=<usuario>;Password=<contraseña>;` **sin subir credenciales reales al repositorio**.
+   Para otra instancia cambie el `Server` (por ejemplo `Server=localhost;` o `Server=.\\SQLEXPRESS;`).
+   Si usa autenticación SQL use `User Id=<usuario>;Password=<contraseña>;` **sin subir credenciales reales**.
 
-3. **Aplicar las migraciones** (crea la base de datos, las 6 tablas y carga los datos de prueba con `HasData`):
+   La sección `Jwt` del mismo archivo trae una clave **de ejemplo solo para desarrollo**. En un entorno real
+   reemplácela con la variable de entorno `Jwt__Key`.
+
+3. **Aplicar las migraciones** (crea la base, las 6 tablas y carga los datos de prueba con `HasData`):
 
    ```powershell
+   cd ReventaBoliche.Api
    dotnet ef database update
    ```
 
-   En modo `Development` la aplicación también aplica las migraciones pendientes al iniciar.
+   En modo `Development` la API también aplica las migraciones pendientes al iniciar.
 
-4. **Ejecutar la API**
+4. **Ejecutar la API** (queda en <http://localhost:5273>):
 
    ```powershell
    dotnet run --launch-profile http
    ```
 
-5. **Abrir Swagger UI:** <http://localhost:5273/swagger>
+   Swagger UI: <http://localhost:5273/swagger> (botón **Authorize** para pegar el JWT de `POST /api/auth/login`).
 
-## Datos de prueba
+5. **Ejecutar la interfaz web** en otra terminal (queda en <http://localhost:5173>):
 
-| Recurso | Datos cargados |
-|---|---|
-| Boliches | 1 Boliche Aura (cap. 300), 2 Boliche Nébula (cap. 150) |
-| Eventos | 1 Fiesta de Bienvenida 2027 (Bs 80), 2 Noche de Carnaval (Bs 60), 3 Panoween (**Finalizado**, Bs 100) |
-| Usuarios | 1 Ana, 2 Bruno, 3 Carla, 4 Diego |
-| Entradas | 1 y 3 `Valida`, 2 `EnVenta`, 4 `Usada`, 5 `Anulada` (evento 1); 6 `Valida` (evento finalizado); 7 `Valida` (evento 2) |
-| Publicaciones | 1 `Activa` (entrada 2, Bs 90), 2 `Vendida` |
-| Transferencias | 1 (publicación 2, comprador 4) |
+   ```powershell
+   cd ReventaBoliche.Web
+   npm install
+   npm run dev
+   ```
 
-Códigos de entrada de prueba: `ENT-SEED-0001` … `ENT-SEED-0007`.
+   Vite reenvía las llamadas `/api` a la API en `http://localhost:5273`.
 
-## Endpoints (21)
+## Cuentas de prueba (datos sembrados)
 
-| RF | Método y ruta | Respuestas |
+| Rol | Correo | Contraseña |
 |---|---|---|
-| 01 | `GET /api/boliches` | 200 |
-| 02 | `GET /api/boliches/{id}` | 200, 404 |
-| 03 | `GET /api/eventos` (con publicaciones activas y precio mínimo) | 200 |
-| 04 | `GET /api/eventos/{id}` | 200, 404 |
-| 05 | `GET /api/eventos/{id}/entradas?estado=` | 200, 404 |
-| 06 | `GET /api/eventos/{id}/publicaciones` | 200, 404 |
-| 07 | `POST /api/usuarios` | 201 + Location, 400 |
-| 08 | `GET /api/usuarios/{id}` | 200, 404 |
-| 09 | `GET /api/usuarios/{id}/entradas` | 200, 404 |
-| 10 | `GET /api/entradas?eventoId=&propietarioId=&estado=` | 200 |
-| 11 | `GET /api/entradas/{id}` | 200, 404 |
-| 12 | `POST /api/entradas` | 201 + Location, 400 |
-| 13 | `DELETE /api/entradas/{id}` | 204, 400, 404 |
-| 14 | `PUT /api/entradas/validar/{codigo}` | 200, 400, 404 |
-| 15 | `GET /api/publicaciones?eventoId=&estado=&precioMax=` | 200 |
-| 16 | `GET /api/publicaciones/{id}` | 200, 404 |
-| 17 | `POST /api/publicaciones` | 201 + Location, 400 |
-| 18 | `PUT /api/publicaciones/{id}` | 204, 400, 404 |
-| 19 | `DELETE /api/publicaciones/{id}` | 204, 400, 404 |
-| 20 | `PUT /api/publicaciones/{id}/comprar` | 200, 400, 404 |
-| 21 | `GET /api/transferencias/{id}` | 200, 404 |
+| Administrador | `admin@example.com` | `Admin123!` |
+| Estudiante | `ana@example.com`, `bruno@example.com`, `carla@example.com`, `diego@example.com` | `Demo123!` |
 
-Los errores 400 y 404 se devuelven en formato `ProblemDetails`.
+Son datos de prueba del entorno de desarrollo. También se puede crear una cuenta de estudiante desde la pantalla *Registro*.
 
-## Pruebas rápidas desde Swagger
+## Roles y permisos
 
-- **404:** `GET /api/boliches/99`
-- **400 (referencia inexistente):** `POST /api/entradas` con `{"eventoId":1,"propietarioId":99}`
-- **400 (regla del dominio):** `POST /api/publicaciones` con `{"entradaId":1,"vendedorId":1,"precioReventa":200}` (supera 120 % de Bs 80)
-- **201:** `POST /api/usuarios` con un usuario mayor de 18 años
-- **Persistencia:** cree un usuario, detenga la aplicación (`Ctrl+C`), vuelva a ejecutar `dotnet run` y consulte `GET /api/usuarios/{id}`.
+| Acción | Estudiante | Administrador |
+|---|---|---|
+| Ver eventos, boliches y ofertas | Sí | Sí |
+| Registrar, anular y publicar **sus** entradas, comprar | Sí | No (la interfaz no lo ofrece) |
+| Ver el código de una entrada | Solo la propia | Todas |
+| Crear, editar y eliminar boliches y eventos | No (403) | Sí |
+| Listar usuarios, validar entradas en puerta | No (403) | Sí |
 
-## Estructura
+La API valida el JWT y el rol en cada endpoint (401 sin sesión, 403 sin permiso). La interfaz oculta lo no permitido,
+pero la restricción real está en la API.
 
-```
-ReventaBoliche.Api/
-  Controllers/   controladores HTTP
-  DTOs/          DTO de entrada y de salida (las entidades no se exponen)
-  Models/        entidades del dominio y enums
-  Data/          AppDbContext, configuración EF Core y datos de prueba
-  Migrations/    migraciones de EF Core
-  Services/      utilidades (generación de códigos)
-```
+## Interfaz: seguridad y manejo de errores
+
+- El JWT se guarda solo en `sessionStorage`, se adjunta como `Authorization: Bearer` desde un único cliente HTTP
+  (`src/api/http.js`), no se muestra ni se escribe en consola y se elimina al cerrar sesión.
+- Si la API responde 401 con un token, se limpia la sesión y se vuelve al login. Las vistas protegidas
+  (`ProtectedRoute`) redirigen al login sin sesión y muestran "Acceso denegado" con un rol insuficiente.
+- Los formularios validan antes de enviar y muestran el mensaje junto al campo; los errores de la API
+  (`ProblemDetails`: 400, 403, 404, 500 o caída de red) se muestran en un aviso claro.
+
+## Endpoints principales
+
+| Método y ruta | Acceso |
+|---|---|
+| `POST /api/auth/login` | público |
+| `POST /api/usuarios` (registro de estudiante) | público |
+| `GET /api/usuarios`, `GET /api/usuarios/{id}`, `GET /api/usuarios/{id}/entradas` | admin / propio usuario |
+| `GET /api/boliches`, `GET /api/boliches/{id}` | autenticado |
+| `POST`, `PUT /api/boliches/{id}`, `DELETE /api/boliches/{id}` | administrador |
+| `GET /api/eventos`, `GET /api/eventos/{id}`, `GET /api/eventos/{id}/publicaciones` | autenticado |
+| `POST`, `PUT /api/eventos/{id}`, `DELETE /api/eventos/{id}`, `GET /api/eventos/{id}/entradas` | administrador |
+| `GET /api/entradas`, `GET /api/entradas/{id}`, `POST /api/entradas`, `DELETE /api/entradas/{id}` | propietario (admin: todas) |
+| `PUT /api/entradas/validar/{codigo}` | administrador |
+| `GET /api/publicaciones`, `GET /api/publicaciones/{id}`, `POST /api/publicaciones` | autenticado |
+| `PUT`, `DELETE /api/publicaciones/{id}` | vendedor o administrador |
+| `PUT /api/publicaciones/{id}/comprar` | autenticado (el comprador es quien tiene la sesión) |
+| `GET /api/transferencias`, `GET /api/transferencias/{id}` | comprador, vendedor o administrador |
+
+Reglas del dominio: precio de reventa máximo del 120 % del original, no publicar a menos de 2 horas del evento,
+mayor de 18 años, correo y DNI únicos, un comprador distinto del vendedor, y el código de la entrada se regenera en cada
+transferencia. Los errores 400, 403 y 404 se devuelven en formato `ProblemDetails`.
 
 ## Modelo de datos
 
 Boliche 1:N Evento · Evento 1:N Entrada · Usuario 1:N Entrada · Entrada 1:N Publicación ·
 Usuario 1:N Publicación · Publicación 1:0..1 Transferencia · Usuario 1:N Transferencia.
-Todas las claves foráneas usan borrado restringido.
+Todas las claves foráneas usan borrado restringido. `Usuario` guarda `PasswordHash` (PBKDF2) y `Rol`.
