@@ -369,6 +369,16 @@ namespace ReventaBoliche.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Dni")
@@ -386,7 +396,9 @@ namespace ReventaBoliche.Api.Migrations
                             Dni = "1000001",
                             Email = "ana@example.com",
                             FechaNac = new DateOnly(2002, 5, 14),
-                            Nombre = "Ana Rojas"
+                            Nombre = "Ana Rojas",
+                            PasswordHash = "100000.c2VtaWxsYS1yZXZlbnRhLTE=.zN9P+6LlxnGA5uiqZ8JXs2CqXeQGdbFvg3YPWf9lxz0=",
+                            Rol = "Estudiante"
                         },
                         new
                         {
@@ -394,7 +406,9 @@ namespace ReventaBoliche.Api.Migrations
                             Dni = "1000002",
                             Email = "bruno@example.com",
                             FechaNac = new DateOnly(2001, 9, 3),
-                            Nombre = "Bruno Vaca"
+                            Nombre = "Bruno Vaca",
+                            PasswordHash = "100000.c2VtaWxsYS1yZXZlbnRhLTE=.zN9P+6LlxnGA5uiqZ8JXs2CqXeQGdbFvg3YPWf9lxz0=",
+                            Rol = "Estudiante"
                         },
                         new
                         {
@@ -402,7 +416,9 @@ namespace ReventaBoliche.Api.Migrations
                             Dni = "1000003",
                             Email = "carla@example.com",
                             FechaNac = new DateOnly(2003, 1, 22),
-                            Nombre = "Carla Peña"
+                            Nombre = "Carla Peña",
+                            PasswordHash = "100000.c2VtaWxsYS1yZXZlbnRhLTE=.zN9P+6LlxnGA5uiqZ8JXs2CqXeQGdbFvg3YPWf9lxz0=",
+                            Rol = "Estudiante"
                         },
                         new
                         {
@@ -410,7 +426,19 @@ namespace ReventaBoliche.Api.Migrations
                             Dni = "1000004",
                             Email = "diego@example.com",
                             FechaNac = new DateOnly(2000, 12, 8),
-                            Nombre = "Diego Soliz"
+                            Nombre = "Diego Soliz",
+                            PasswordHash = "100000.c2VtaWxsYS1yZXZlbnRhLTE=.zN9P+6LlxnGA5uiqZ8JXs2CqXeQGdbFvg3YPWf9lxz0=",
+                            Rol = "Estudiante"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Dni = "1000005",
+                            Email = "admin@example.com",
+                            FechaNac = new DateOnly(1995, 3, 1),
+                            Nombre = "Administrador",
+                            PasswordHash = "100000.c2VtaWxsYS1yZXZlbnRhLTE=.PsE/HqUhxf+3+inwKbdByb8pRNy4bRI6z8RzzxKT8NQ=",
+                            Rol = "Administrador"
                         });
                 });
 

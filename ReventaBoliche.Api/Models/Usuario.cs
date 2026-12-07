@@ -7,6 +7,8 @@ public class Usuario
     public string Email { get; set; } = string.Empty;
     public string Dni { get; set; } = string.Empty;
     public DateOnly FechaNac { get; set; }
+    public string PasswordHash { get; set; } = string.Empty;
+    public Rol Rol { get; set; } = Rol.Estudiante;
 
     public List<Entrada> Entradas { get; set; } = new();
     public List<Publicacion> Publicaciones { get; set; } = new();

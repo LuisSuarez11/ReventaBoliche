@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ReventaBoliche.Api.Models;
+using ReventaBoliche.Api.Services;
 
 namespace ReventaBoliche.Api.Data;
 
@@ -38,6 +39,8 @@ public class AppDbContext : DbContext
             e.Property(x => x.Nombre).HasMaxLength(100).IsRequired();
             e.Property(x => x.Email).HasMaxLength(150).IsRequired();
             e.Property(x => x.Dni).HasMaxLength(20).IsRequired();
+            e.Property(x => x.PasswordHash).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Rol).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(x => x.Email).IsUnique();
             e.HasIndex(x => x.Dni).IsUnique();
         });
@@ -93,11 +96,17 @@ public class AppDbContext : DbContext
             new Evento { Id = 2, BolicheId = 2, Nombre = "Noche de Carnaval", Fecha = new DateTime(2027, 3, 6, 23, 0, 0, DateTimeKind.Utc), PrecioOriginal = 60m, Estado = EstadoEvento.Programado },
             new Evento { Id = 3, BolicheId = 1, Nombre = "Panoween", Fecha = new DateTime(2026, 10, 31, 23, 0, 0, DateTimeKind.Utc), PrecioOriginal = 100m, Estado = EstadoEvento.Finalizado });
 
+        // Contraseñas de prueba (ver README). Sal fija solo para que el dato sembrado sea determinista.
+        var salSemilla = System.Text.Encoding.UTF8.GetBytes("semilla-reventa-1");
+        var hashEstudiante = PasswordHasher.Hash("Demo123!", salSemilla);
+        var hashAdmin = PasswordHasher.Hash("Admin123!", salSemilla);
+
         b.Entity<Usuario>().HasData(
-            new Usuario { Id = 1, Nombre = "Ana Rojas", Email = "ana@example.com", Dni = "1000001", FechaNac = new DateOnly(2002, 5, 14) },
-            new Usuario { Id = 2, Nombre = "Bruno Vaca", Email = "bruno@example.com", Dni = "1000002", FechaNac = new DateOnly(2001, 9, 3) },
-            new Usuario { Id = 3, Nombre = "Carla Peña", Email = "carla@example.com", Dni = "1000003", FechaNac = new DateOnly(2003, 1, 22) },
-            new Usuario { Id = 4, Nombre = "Diego Soliz", Email = "diego@example.com", Dni = "1000004", FechaNac = new DateOnly(2000, 12, 8) });
+            new Usuario { Id = 1, Nombre = "Ana Rojas", Email = "ana@example.com", Dni = "1000001", FechaNac = new DateOnly(2002, 5, 14), PasswordHash = hashEstudiante, Rol = Rol.Estudiante },
+            new Usuario { Id = 2, Nombre = "Bruno Vaca", Email = "bruno@example.com", Dni = "1000002", FechaNac = new DateOnly(2001, 9, 3), PasswordHash = hashEstudiante, Rol = Rol.Estudiante },
+            new Usuario { Id = 3, Nombre = "Carla Peña", Email = "carla@example.com", Dni = "1000003", FechaNac = new DateOnly(2003, 1, 22), PasswordHash = hashEstudiante, Rol = Rol.Estudiante },
+            new Usuario { Id = 4, Nombre = "Diego Soliz", Email = "diego@example.com", Dni = "1000004", FechaNac = new DateOnly(2000, 12, 8), PasswordHash = hashEstudiante, Rol = Rol.Estudiante },
+            new Usuario { Id = 5, Nombre = "Administrador", Email = "admin@example.com", Dni = "1000005", FechaNac = new DateOnly(1995, 3, 1), PasswordHash = hashAdmin, Rol = Rol.Administrador });
 
         b.Entity<Entrada>().HasData(
             new Entrada { Id = 1, EventoId = 1, PropietarioId = 1, Codigo = "ENT-SEED-0001", Estado = EstadoEntrada.Valida },
