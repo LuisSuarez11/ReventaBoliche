@@ -20,6 +20,15 @@ builder.Services.AddProblemDetails();
 
 // ---------- Autenticación JWT ----------
 builder.Services.AddScoped<TokenService>();
+
+// ---------- Capa de servicios (reglas de negocio) ----------
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IBolicheService, BolicheService>();
+builder.Services.AddScoped<IEventoService, EventoService>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<IEntradaService, EntradaService>();
+builder.Services.AddScoped<IPublicacionService, PublicacionService>();
+builder.Services.AddScoped<ITransferenciaService, TransferenciaService>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>
     {
