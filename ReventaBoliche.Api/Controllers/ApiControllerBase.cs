@@ -1,9 +1,14 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ReventaBoliche.Api.Services;
 
 namespace ReventaBoliche.Api.Controllers;
 
+/// <summary>
+/// Base de los controladores: toma el usuario del JWT y traduce el <see cref="Resultado{T}"/> de los
+/// servicios a respuestas HTTP (ProblemDetails para 400, 401, 403 y 404). No contiene reglas de negocio.
+/// </summary>
 [ApiController]
 [Authorize]
 [Produces("application/json")]
@@ -11,20 +16,23 @@ public abstract class ApiControllerBase : ControllerBase
 {
     protected const string SoloAdmin = "Administrador";
 
-    /// <summary>Id del usuario autenticado, tomado del JWT.</summary>
-    protected int UsuarioId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    /// <summary>Usuario autenticado (id y rol tomados del JWT).</summary>
+    protected UsuarioActual Actual =>
+        new(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), User.IsInRole(SoloAdmin));
 
-    protected bool EsAdmin => User.IsInRole(SoloAdmin);
+    /// <summary>Convierte el resultado de un servicio en una respuesta HTTP.</summary>
+    protected ActionResult Responder<T>(Resultado<T> r, Func<T, ActionResult> ok)
+    {
+        if (r.Exito) return ok(r.Valor!);
+        return r.Error switch
+        {
+            TipoError.NoEncontrado => Problem(detail: r.Mensaje, statusCode: StatusCodes.Status404NotFound, title: "Recurso no encontrado"),
+            TipoError.Prohibido => Problem(detail: r.Mensaje, statusCode: StatusCodes.Status403Forbidden, title: "Acceso denegado"),
+            TipoError.NoAutorizado => Problem(detail: r.Mensaje, statusCode: StatusCodes.Status401Unauthorized, title: "Credenciales inválidas"),
+            _ => Problem(detail: r.Mensaje, statusCode: StatusCodes.Status400BadRequest, title: "Solicitud inválida"),
+        };
+    }
 
-    /// <summary>400 en formato ProblemDetails.</summary>
-    protected ObjectResult Rechazar(string detalle) =>
-        Problem(detail: detalle, statusCode: StatusCodes.Status400BadRequest, title: "Solicitud inválida");
-
-    /// <summary>404 en formato ProblemDetails.</summary>
-    protected ObjectResult NoEncontrado(string detalle) =>
-        Problem(detail: detalle, statusCode: StatusCodes.Status404NotFound, title: "Recurso no encontrado");
-
-    /// <summary>403 en formato ProblemDetails.</summary>
-    protected ObjectResult Prohibido(string detalle = "No tienes permiso para realizar esta acción.") =>
-        Problem(detail: detalle, statusCode: StatusCodes.Status403Forbidden, title: "Acceso denegado");
+    /// <summary>204 sin contenido cuando la operación no devuelve datos.</summary>
+    protected ActionResult SinContenido(Resultado<bool> r) => Responder(r, _ => NoContent());
 }

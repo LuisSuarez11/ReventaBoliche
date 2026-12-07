@@ -1,4 +1,4 @@
-namespace ReventaBoliche.Api.Controllers;
+namespace ReventaBoliche.Api.Services;
 
 /// <summary>Genera códigos únicos de entrada. Se usa al emitir y al transferir.</summary>
 public static class CodigoEntrada
